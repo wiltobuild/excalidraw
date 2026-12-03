@@ -28,4 +28,17 @@ describe("normalizeLink", () => {
     expect(normalizeLink("<test>")).toBe("<test>");
     expect(normalizeLink("test&")).toBe("test&");
   });
+
+  it("should keep links with double quotes working", () => {
+    const link = normalizeLink('https://www.google.com/search?q="excalidraw"');
+
+    expect(link).toBe("https://www.google.com/search?q=%22excalidraw%22");
+    expect(link).not.toContain('"');
+    expect(new URL(link).searchParams.get("q")).toBe('"excalidraw"');
+
+    // already-encoded quotes are left alone
+    expect(normalizeLink("https://example.com/?q=%22x%22")).toBe(
+      "https://example.com/?q=%22x%22",
+    );
+  });
 });

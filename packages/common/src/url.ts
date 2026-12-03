@@ -1,13 +1,13 @@
 import { sanitizeUrl } from "@braintree/sanitize-url";
 
-import { escapeDoubleQuotes } from "./utils";
-
 export const normalizeLink = (link: string) => {
   link = link.trim();
   if (!link) {
     return link;
   }
-  return sanitizeUrl(escapeDoubleQuotes(link));
+  // percent-encode double quotes rather than turning them into `&quot;`:
+  // it keeps them out of HTML attributes while the URL still works
+  return sanitizeUrl(link.replace(/"/g, "%22"));
 };
 
 export const isLocalLink = (link: string | null) => {
