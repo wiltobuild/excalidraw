@@ -194,4 +194,26 @@ describe("search", () => {
       expect(h.app.state.searchMatches?.matches.length).toBe(3);
     });
   });
+
+  it("should not highlight matches when search is closed before the debounced search runs", async () => {
+    API.setElements([API.createElement({ type: "text", text: "test one" })]);
+
+    Keyboard.withModifierKeys({ ctrl: true }, () => {
+      Keyboard.keyPress(KEYS.F);
+    });
+
+    const searchInput = await querySearchInput();
+    updateTextEditor(searchInput, "test");
+
+    // close search before the debounced search fires
+    act(() => {
+      API.setAppState({ openSidebar: null });
+    });
+    expect(h.app.state.openSidebar).toBeNull();
+
+    // wait past the search debounce
+    await act(() => new Promise((resolve) => setTimeout(resolve, 500)));
+
+    expect(h.app.state.searchMatches).toBeNull();
+  });
 });
