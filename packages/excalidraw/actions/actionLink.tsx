@@ -53,7 +53,7 @@ export const actionLink = register({
           getContextMenuLabel(getNonDeletedElements(elements), appState),
         )}
         title={`${
-          isEmbeddableElement(elements[0])
+          isEmbeddableElement(selectedElements[0])
             ? t("labels.link.labelEmbed")
             : t("labels.link.label")
         } - ${getShortcutKey("CtrlOrCmd+K")}`}
