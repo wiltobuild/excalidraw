@@ -1270,6 +1270,17 @@ describe("paste routing", () => {
     expect(h.elements.length).toBe(0);
   });
 
+  it("should keep decimal commas when a spreadsheet is pasted as a chart", async () => {
+    pasteWithCtrlCmdV("Item\tValue\nA\t1,5\nB\t2,25");
+    await waitFor(() => {
+      expect(h.state.openDialog?.name).toBe("charts");
+    });
+    expect(
+      h.state.openDialog?.name === "charts" &&
+        h.state.openDialog.data.series[0].values,
+    ).toEqual([1.5, 2.25]);
+  });
+
   it("should paste the text of mixed content when images can't be inserted", async () => {
     unmountComponent();
     await render(

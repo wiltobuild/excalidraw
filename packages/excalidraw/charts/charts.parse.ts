@@ -1,28 +1,53 @@
 import { type ParseSpreadsheetResult } from "./charts.types";
 
+type ParseNumberOpts = {
+  /** read "1,5" and "2,25" as 1.5 and 2.25 instead of 15 and 225 */
+  decimalComma?: boolean;
+};
+
+// 1-2 digits after a single comma can't be a thousands group
+const DECIMAL_COMMA_RE = /^\d+,\d{1,2}$/;
+
 /**
  * @private exported for testing
  */
-export const tryParseNumber = (s: string): number | null => {
+export const tryParseNumber = (
+  s: string,
+  opts?: ParseNumberOpts,
+): number | null => {
   const match =
     /^([-+]?)[$\u20AC\u00A3\u00A5\u20A9]?([-+]?)([\d.,]+)[%]?$/.exec(s);
   if (!match) {
     return null;
   }
-  return parseFloat(`${(match[1] || match[2]) + match[3]}`.replace(/,/g, ""));
+  const digits =
+    opts?.decimalComma && DECIMAL_COMMA_RE.test(match[3])
+      ? match[3].replace(",", ".")
+      : match[3].replace(/,/g, "");
+  return parseFloat((match[1] || match[2]) + digits);
 };
 
-const isNumericColumn = (lines: string[][], columnIndex: number) =>
-  lines.slice(1).every((line) => tryParseNumber(line[columnIndex]) !== null);
+const isNumericColumn = (
+  lines: string[][],
+  columnIndex: number,
+  opts?: ParseNumberOpts,
+) =>
+  lines
+    .slice(1)
+    .every((line) => tryParseNumber(line[columnIndex], opts) !== null);
 
 /**
  * @private exported for testing
  */
-export const tryParseCells = (cells: string[][]): ParseSpreadsheetResult => {
+export const tryParseCells = (
+  cells: string[][],
+  opts?: ParseNumberOpts,
+): ParseSpreadsheetResult => {
+  const parseNumber = (value: string) => tryParseNumber(value, opts);
   const numCols = cells[0].length;
 
   if (numCols > 2) {
-    const hasHeader = cells[0].every((cell) => tryParseNumber(cell) === null);
+    const hasHeader = cells[0].every((cell) => parseNumber(cell) === null);
     const rows = hasHeader ? cells.slice(1) : cells;
 
     if (rows.length < 1) {
@@ -30,7 +55,7 @@ export const tryParseCells = (cells: string[][]): ParseSpreadsheetResult => {
     }
 
     const invalidNumericColumn = rows.some((row) =>
-      row.slice(1).some((value) => tryParseNumber(value) === null),
+      row.slice(1).some((value) => parseNumber(value) === null),
     );
     if (invalidNumericColumn) {
       return { ok: false, reason: "Value is not numeric" };
@@ -44,7 +69,7 @@ export const tryParseCells = (cells: string[][]): ParseSpreadsheetResult => {
       const labels = hasHeader ? cells[0].slice(1).map((h) => h.trim()) : null;
       const series = rows.map((row) => ({
         title: row[0]?.trim() || null,
-        values: row.slice(1).map((v) => tryParseNumber(v)!),
+        values: row.slice(1).map((v) => parseNumber(v)!),
       }));
       const title =
         series.length === 1
@@ -63,7 +88,7 @@ export const tryParseCells = (cells: string[][]): ParseSpreadsheetResult => {
       const fallbackTitle = `Series ${valueColumnIndex}`;
       return {
         title: hasHeader ? seriesTitle.trim() || fallbackTitle : fallbackTitle,
-        values: rows.map((row) => tryParseNumber(row[valueColumnIndex])!),
+        values: rows.map((row) => parseNumber(row[valueColumnIndex])!),
       };
     });
 
@@ -78,14 +103,14 @@ export const tryParseCells = (cells: string[][]): ParseSpreadsheetResult => {
   }
 
   if (numCols === 1) {
-    if (!isNumericColumn(cells, 0)) {
+    if (!isNumericColumn(cells, 0, opts)) {
       return { ok: false, reason: "Value is not numeric" };
     }
 
-    const hasHeader = tryParseNumber(cells[0][0]) === null;
+    const hasHeader = parseNumber(cells[0][0]) === null;
     const title = hasHeader ? cells[0][0] : null;
     const values = (hasHeader ? cells.slice(1) : cells).map((line) =>
-      tryParseNumber(line[0]),
+      parseNumber(line[0]),
     );
 
     if (values.length < 2) {
@@ -102,16 +127,14 @@ export const tryParseCells = (cells: string[][]): ParseSpreadsheetResult => {
     };
   }
 
-  const hasHeader = tryParseNumber(cells[0][1]) === null;
+  const hasHeader = parseNumber(cells[0][1]) === null;
   const rows = hasHeader ? cells.slice(1) : cells;
 
   if (rows.length < 2) {
     return { ok: false, reason: "Less than 2 rows" };
   }
 
-  const invalidNumericColumn = rows.some(
-    (row) => tryParseNumber(row[1]) === null,
-  );
+  const invalidNumericColumn = rows.some((row) => parseNumber(row[1]) === null);
   if (invalidNumericColumn) {
     return { ok: false, reason: "Value is not numeric" };
   }
@@ -123,7 +146,7 @@ export const tryParseCells = (cells: string[][]): ParseSpreadsheetResult => {
     data: {
       title,
       labels: rows.map((row) => row[0]),
-      series: [{ title, values: rows.map((row) => tryParseNumber(row[1])!) }],
+      series: [{ title, values: rows.map((row) => parseNumber(row[1])!) }],
     },
   };
 };
@@ -170,5 +193,9 @@ export const tryParseSpreadsheet = (text: string): ParseSpreadsheetResult => {
     };
   }
 
-  return tryParseCells(lines);
+  // decimal commas are read only in TSV (spreadsheet copies);
+  // CSV and semicolon-separated input keep the existing behavior
+  return tryParseCells(lines, {
+    decimalComma: best.delimiter === "\t" && numColsFirstLine > 1,
+  });
 };

@@ -161,4 +161,95 @@ B\t20`,
       },
     });
   });
+
+  describe("decimal commas in TSV", () => {
+    it("reads one or two digits after a comma as decimals", () => {
+      const result = tryParseSpreadsheet(
+        `Item\tValue
+A\t1,5
+B\t2,25`,
+      );
+
+      expect(result).toEqual({
+        ok: true,
+        data: {
+          title: "Value",
+          labels: ["A", "B"],
+          series: [{ title: "Value", values: [1.5, 2.25] }],
+        },
+      });
+    });
+
+    it("reads decimal commas in multi-series TSV", () => {
+      const result = tryParseSpreadsheet(
+        `Month\tNorth\tSouth
+Jan\t1,5\t-0,75
+Feb\t2,25\t3`,
+      );
+
+      expect(result).toEqual({
+        ok: true,
+        data: {
+          title: "Month",
+          labels: ["Jan", "Feb"],
+          series: [
+            { title: "North", values: [1.5, 2.25] },
+            { title: "South", values: [-0.75, 3] },
+          ],
+        },
+      });
+    });
+
+    it("keeps labels that contain commas", () => {
+      const result = tryParseSpreadsheet(
+        `City\tValue
+Paris, FR\t1,5
+Berlin, DE\t2,25`,
+      );
+
+      expect(result).toEqual({
+        ok: true,
+        data: {
+          title: "Value",
+          labels: ["Paris, FR", "Berlin, DE"],
+          series: [{ title: "Value", values: [1.5, 2.25] }],
+        },
+      });
+    });
+
+    it("keeps thousands separators and dot decimals unchanged", () => {
+      const result = tryParseSpreadsheet(
+        `Item\tValue
+A\t1,234
+B\t10,301
+C\t2.25`,
+      );
+
+      expect(result).toEqual({
+        ok: true,
+        data: {
+          title: "Value",
+          labels: ["A", "B", "C"],
+          series: [{ title: "Value", values: [1234, 10301, 2.25] }],
+        },
+      });
+    });
+
+    it("leaves semicolon-separated values unchanged", () => {
+      const result = tryParseSpreadsheet(
+        `Item;Value
+A;1,5
+B;2,25`,
+      );
+
+      expect(result).toEqual({
+        ok: true,
+        data: {
+          title: "Value",
+          labels: ["A", "B"],
+          series: [{ title: "Value", values: [15, 225] }],
+        },
+      });
+    });
+  });
 });
