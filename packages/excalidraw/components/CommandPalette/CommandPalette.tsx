@@ -704,8 +704,9 @@ function CommandPaletteInner({
 
     if (event.key === KEYS.ARROW_UP) {
       event.preventDefault();
+      // compare by identity: library items can share a label
       const index = matchingCommands.findIndex(
-        (item) => item.label === currentCommand?.label,
+        (item) => item === currentCommand,
       );
 
       if (shouldConsiderLastUsed) {
@@ -744,8 +745,9 @@ function CommandPaletteInner({
 
     if (event.key === KEYS.ARROW_DOWN) {
       event.preventDefault();
+      // compare by identity: library items can share a label
       const index = matchingCommands.findIndex(
-        (item) => item.label === currentCommand?.label,
+        (item) => item === currentCommand,
       );
 
       if (shouldConsiderLastUsed) {
@@ -922,7 +924,7 @@ function CommandPaletteInner({
             </div>
             <CommandItem
               command={lastUsed}
-              isSelected={lastUsed.label === currentCommand?.label}
+              isSelected={lastUsed === currentCommand}
               onClick={(event) => executeCommand(lastUsed, event)}
               disabled={!isCommandAvailable(lastUsed)}
               onMouseMove={() => setCurrentCommand(lastUsed)}
@@ -937,11 +939,11 @@ function CommandPaletteInner({
             return (
               <div className="command-category" key={category}>
                 <div className="command-category-title">{category}</div>
-                {commandsByCategory[category].map((command) => (
+                {commandsByCategory[category].map((command, index) => (
                   <CommandItem
-                    key={command.label}
+                    key={`${command.label}-${index}`}
                     command={command}
-                    isSelected={command.label === currentCommand?.label}
+                    isSelected={command === currentCommand}
                     onClick={(event) => executeCommand(command, event)}
                     onMouseMove={() => setCurrentCommand(command)}
                     showShortcut={app.editorInterface.formFactor !== "phone"}
