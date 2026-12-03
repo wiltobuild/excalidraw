@@ -31,4 +31,23 @@ describe("shortcuts", () => {
       expect(window.h.elements[0].isDeleted).toBe(true);
     });
   });
+
+  it("Clear canvas shortcut should do nothing when clearCanvas is disabled", async () => {
+    await render(
+      <Excalidraw
+        initialData={{ elements: [API.createElement({ type: "rectangle" })] }}
+        UIOptions={{ canvasActions: { clearCanvas: false } }}
+        handleKeyboardGlobally
+      />,
+    );
+
+    expect(window.h.elements.length).toBe(1);
+
+    Keyboard.withModifierKeys({ ctrl: true }, () => {
+      Keyboard.keyDown(KEYS.DELETE);
+    });
+
+    expect(document.querySelector(".confirm-dialog")).toBe(null);
+    expect(window.h.elements[0].isDeleted).toBe(false);
+  });
 });

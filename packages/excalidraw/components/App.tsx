@@ -253,6 +253,7 @@ import {
   actionAddToLibrary,
   actionBringForward,
   actionBringToFront,
+  actionClearCanvas,
   actionCopy,
   actionCopyAsPng,
   actionCopyAsSvg,
@@ -5541,7 +5542,8 @@ class App extends React.Component<AppProps, AppState> {
 
       if (
         event[KEYS.CTRL_OR_CMD] &&
-        (event.key === KEYS.BACKSPACE || event.key === KEYS.DELETE)
+        (event.key === KEYS.BACKSPACE || event.key === KEYS.DELETE) &&
+        this.actionManager.isActionEnabled(actionClearCanvas)
       ) {
         this.updateEditorAtom(activeConfirmDialogAtom, "clearCanvas");
       }
